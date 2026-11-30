@@ -1,0 +1,59 @@
+# Reflection: 1. A boolean filter evaluates every row in a DataFrame against a specific condition
+assigning each row a True or False value. It then returns a new subset containing only the rows 
+that evaluated to True, effectively hiding or discarding everything that didn't meet the criteria.
+
+# 2. df["revenue"] returns a single column of values, while df[["revenue"]] returns a table with one column.
+This matters when functions or models strictly require a 2D table format versus a 1D list of values, or when 
+selecting multiple columns.
+
+# 3. Reproducibility and automation. In Excel, filtering, sorting, and adding calculated columns 
+requires manual clicks that are easy to mess up and have to be repeated from scratch every time you 
+get an updated file. With pandas, your exact workflow is saved as a script—meaning if next month's 
+sales data arrives with 500,000 rows instead of 5,000, you can run the exact same analysis in less 
+than a second with zero manual rework.
+
+# Exercise 1: 
+
+import pandas as pd
+
+df = pd.read_csv('data/retail_sales.csv')
+print(df.head())
+print(df.shape)
+print(df.columns.tolist())
+print(df.dtypes)
+
+# Exercise 2: 
+
+south = df[df['region'] == 'South']
+print(len(south))
+print(south.head())
+
+# Exercise 3:
+
+print(df.sort_values('revenue', ascending=False).head(5))
+
+# Exercise 4:
+
+big_south = df[(df['region'] == 'South') & (df['revenue'] > 1000)]
+print(len(big_south))
+print(big_south.head(5))
+
+# Exercise 5:
+
+df['per_unit'] = df['revenue'] / df['quantity']
+print(df.head())
+print(df['per_unit'].mean())
+
+# Exercise 6:
+
+print(df['region'].unique())
+print(df['region'].value_counts())
+
+# Exercise 7:
+
+subset = df[['region', 'product', 'revenue']]
+print(subset.shape)
+
+# Exercise 8:
+
+df.to_csv('data/explored.csv', index=False)
