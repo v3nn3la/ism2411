@@ -1,0 +1,68 @@
+# Reflection: 1. Filling quantity_sold with the mean is the most ambiguous 
+because bulk orders skew the average above the median (3), fabricating order quantities. 
+Before deciding on real data, I would want to check original invoice logs, confirm if 
+missing values default to 1 or 0, or impute by product_category instead of a global average.
+
+# 2. Raw code comments only show what ran, not why it matters for analysis. Revising them 
+to explain the reasoning—such as dropping missing IDs/dates to preserve time-series tracking, 
+keeping null regions/customers to avoid losing valid revenue, removing 9999 placeholders that 
+skew averages, and keeping negative prices as legitimate returns—makes the script clear to anyone 
+unfamiliar with the dataset.
+
+# 3. Finding negative unit_price (-$1,774.99) and revenue (-$3,268.00) values alongside positive 
+quantities. The initial preview only showed positive prices, so .describe() revealed that customer 
+returns/refunds are mixed directly into the sales table.
+
+import pandas as pd
+
+# Exercise 1:
+
+df = pd.read_csv("data/messy_sales.csv")
+df.info()
+print(df.isnull().sum())
+
+# Exercise 2:
+
+df.columns = df.columns.str.lower().str.replace(" ", "_")
+print(df.columns.tolist())
+
+# Exercise 3:
+
+print("Shape before:", df.shape)
+df["quantity_sold"] = df["quantity_sold"].fillna(df["quantity_sold"].mean())
+df = df.dropna(subset=["order_id", "order_date"])
+print("Shape after:", df.shape)
+print(df.isnull().sum())
+
+# Exercise 4:
+
+df["order_date"] = pd.to_datetime(df["order_date"], errors="coerce")
+print("NaT count:", df["order_date"].isnull().sum())
+df["unit_price"] = (
+    df["unit_price"]
+    .str.replace("$", "", regex=False)
+    .str.replace(",", "", regex=False)
+    .astype(float)
+)
+df["quantity_sold"] = df["quantity_sold"].astype(int)
+df["revenue"] = (df["unit_price"] * df["quantity_sold"]).round(2)
+print(df.dtypes)
+
+# Exercise 5:
+
+print("Duplicates:", df.duplicated().sum())
+df = df.drop_duplicates()
+print("Shape after duplicates:", df.shape)
+
+# Exercise 6:
+
+print(df.describe())
+df = df[df["quantity_sold"] != 9999]
+
+# Exercise 7:
+
+df.to_csv("data/clean_sales.csv", index=False)
+df_reload = pd.read_csv("data/clean_sales.csv")
+df_reload.info()
+df_clean = pd.read_csv("data/clean_sales.csv", parse_dates=["order_date"])
+df_clean.info()
