@@ -1,0 +1,122 @@
+# Reflection: 1. Switch from csv.reader to csv.DictReader 
+so you look up columns by name (like row["revenue"]), preventing 
+errors when columns are reordered or added. However, you still 
+have to manually update key names in your code if a column is 
+renamed or deleted, or else it will raise a KeyError.
+
+# 2. Silent data loss with "w" mode: Opening an existing file with
+"w" immediately erases its contents, so if you open an input file 
+in "w" mode before reading it—or if the script crashes before .write()
+runs—all data is silently lost. Protect against this by writing output
+to a separate file instead of overwriting the input, and using "a" to 
+append or "x" to throw an error if the file already exists.
+
+# 3. Choosing csv.reader over csv.DictReader: Use csv.reader when a 
+CSV has no header row (which DictReader would mistake for keys), when 
+processing massive files where building dictionaries per row slows 
+performance, or when working with uniform numeric matrices where list slicing is simpler.
+
+# 4. Hard-coded paths break immediately on other operating systems, local machines, or new server setups.
+Using relative paths like "data/sales.csv" keeps the codebase portable across any 
+environment and makes team collaboration seamless.
+
+import csv
+import os
+
+os.makedirs("data", exist_ok=True)
+with open("data/sales.csv", "w", newline="", encoding="utf-8") as f:
+    f.write("""product,price,quantity
+Widget A,9.99,50
+Gadget B,24.50,3
+Gizmo C,4.25,12
+Widget A,9.99,8
+Doohickey D,149.00,1
+Gadget B,24.50,10
+Sprocket E,2.75,30
+Gizmo C,4.25,40
+Thingamajig F,59.95,2
+Sprocket E,2.75,15
+Doohickey D,149.00,2
+Widget A,9.99,6
+""")
+
+# Exercise 1:
+
+total_revenue_reader = 0.0
+with open("data/sales.csv", "r", encoding="utf-8") as f:
+    reader = csv.reader(f)
+    next(reader)
+    for row in reader:
+        product, price, qty = row
+        total_revenue_reader += float(price) * int(qty)
+
+print(f"Exercise 1 - Total Revenue (csv.reader): ${total_revenue_reader:,.2f}")
+
+# Exercise 2:
+
+total_revenue_dict = 0.0
+with open("data/sales.csv", "r", encoding="utf-8") as f:
+    reader = csv.DictReader(f)
+    for row in reader:
+        total_revenue_dict += float(row["price"]) * int(row["quantity"])
+
+print(f"Exercise 2 - Total Revenue (csv.DictReader): ${total_revenue_dict:,.2f}")
+
+# Exercise 3:
+
+cleaned_rows = []
+with open("data/sales.csv", "r", encoding="utf-8") as f:
+    reader = csv.DictReader(f)
+    for row in reader:
+        total = float(row["price"]) * int(row["quantity"])
+        row["total"] = f"{total:.2f}"
+        cleaned_rows.append(row)
+
+with open("data/sales_with_totals.csv", "w", newline="", encoding="utf-8") as f:
+    fieldnames = ["product", "price", "quantity", "total"]
+    writer = csv.DictWriter(f, fieldnames=fieldnames)
+    writer.writeheader()
+    writer.writerows(cleaned_rows)
+
+print("Exercise 3 - Wrote data/sales_with_totals.csv")
+
+# Exercise 4:
+
+threshold = 100.0
+high_value_rows = []
+with open("data/sales.csv", "r", encoding="utf-8") as f:
+    reader = csv.DictReader(f)
+    for row in reader:
+        total = float(row["price"]) * int(row["quantity"])
+        if total > threshold:
+            row["total"] = f"{total:.2f}"
+            high_value_rows.append(row)
+
+with open("data/high_value_sales.csv", "w", newline="", encoding="utf-8") as f:
+    fieldnames = ["product", "price", "quantity", "total"]
+    writer = csv.DictWriter(f, fieldnames=fieldnames)
+    writer.writeheader()
+    writer.writerows(high_value_rows)
+
+print(f"Exercise 4 - Wrote {len(high_value_rows)} rows to data/high_value_sales.csv")
+
+# Exercise 5:
+
+with open("data/test_wipe.txt", "w", encoding="utf-8") as f:
+    f.write("Important data that should not be lost.")
+
+with open("data/test_wipe.txt", "w", encoding="utf-8") as f:
+    pass
+
+with open("data/test_wipe.txt", "r", encoding="utf-8") as f:
+    print("Exercise 5 - File contents after 'w' mode:", repr(f.read()))
+
+# Exercise 6:
+
+with open("data/special_chars.csv", "w", newline="", encoding="utf-8") as f:
+    f.write("product,price\n")
+    f.write("Café Espresso,€4.50\n")
+    f.write("Jalapeño Popper,£6.25\n")
+
+with open("data/special_chars.csv", "r", encoding="utf-8") as f:
+    print("Exercise 6 - UTF-8 output:\n" + f.read().strip())
